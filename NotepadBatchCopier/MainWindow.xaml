@@ -6,7 +6,8 @@
                   xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
                   xmlns:local="clr-namespace:NotepadBatchCopier"
                   mc:Ignorable="d"
-                  d:DataContext="{d:DesignInstance Type=local:MainWindow}"
+                  d:DataContext="{d:DesignInstance Type=local:MainWindow,
+                                                   IsDesignTimeCreatable=True}"
                   Background="{DynamicResource MahApps.Brushes.ThemeBackground}"
                   Title="记事本 UI 自动化示例"
                   Height="800"
@@ -109,6 +110,7 @@
                 <Button x:Name="RunAutomationButton"
                         Width="180"
                         Height="36"
+                        Margin="20,5"
                         Click="RunAutomationButton_Click"
                         IsEnabled="{Binding IsRunEnabled}"
                         Content="批量执行 UI 自动化" />
@@ -128,7 +130,7 @@
 
                 <ProgressBar x:Name="ExecutionProgressBar"
                              Grid.Column="0"
-                             Height="32"
+                             Height="36"
                              Minimum="0"
                              Maximum="{Binding ProgressMaximum}"
                              Value="{Binding ProgressValue}"
