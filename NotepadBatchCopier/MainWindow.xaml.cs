@@ -12,7 +12,7 @@ using TianWeiToolsPro.Service;
 using Clipboard = System.Windows.Clipboard;
 using Microsoft.Win32;
 
-namespace WpfApp1;
+namespace NotepadBatchCopier;
 
 [AddINotifyPropertyChangedInterface]
 public partial class MainWindow : TianWeiToolsPro.Controls.FilletWindow

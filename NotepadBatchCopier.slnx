@@ -2,5 +2,5 @@
   <Folder Name="/解决方案项/">
     <File Path=".editorconfig" />
   </Folder>
-  <Project Path="WpfApp1/WpfApp1.csproj" />
+  <Project Path="NotepadBatchCopier/NotepadBatchCopier.csproj" />
 </Solution>
