@@ -35,7 +35,7 @@ public partial class MainWindow : TianWeiToolsPro.Controls.FilletWindow
 
     public string DirectCopyExtensions { get; set; } = ".dll;.pdf;.xlsx;.xls;.word";
 
-    public int WaitMilliseconds{ get; set; } = 20;
+    public int WaitMilliseconds{ get; set; } = 5;
 
     public bool IsRunEnabled { get; set; } = true;
 
