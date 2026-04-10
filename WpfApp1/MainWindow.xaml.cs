@@ -10,8 +10,7 @@ using System.Windows.Threading;
 using TianWeiToolsPro.Common.Extensions;
 using TianWeiToolsPro.Service;
 using Clipboard = System.Windows.Clipboard;
-using FolderBrowserDialog = System.Windows.Forms.FolderBrowserDialog;
-using SendKeys = System.Windows.Forms.SendKeys;
+using Microsoft.Win32;
 
 namespace WpfApp1;
 
@@ -19,6 +18,9 @@ namespace WpfApp1;
 public partial class MainWindow : TianWeiToolsPro.Controls.FilletWindow
 {
     private const int RetryCount = 3;
+    private const int EM_SETSEL = 0x00B1;
+    private const int WM_COPY = 0x0301;
+    private const int SW_SHOWMINNOACTIVE = 7;
     private static readonly TimeSpan processReadyTimeout = TimeSpan.FromSeconds(10);
     private readonly NotepadAutomationWorker automationWorker;
     private readonly Stopwatch executionStopwatch = new();
@@ -31,9 +33,9 @@ public partial class MainWindow : TianWeiToolsPro.Controls.FilletWindow
 
     public bool IncludeHiddenFiles { get; set; }
 
-    public string DirectCopyExtensions { get; set; } = ".dll;.pdf;.excel;.word";
+    public string DirectCopyExtensions { get; set; } = ".dll;.pdf;.xlsx;.xls;.word";
 
-    public string WaitMillisecondsText { get; set; } = "20";
+    public int WaitMilliseconds{ get; set; } = 20;
 
     public bool IsRunEnabled { get; set; } = true;
 
@@ -133,6 +135,15 @@ public partial class MainWindow : TianWeiToolsPro.Controls.FilletWindow
     [DllImport("user32.dll")]
     private static extern bool SetForegroundWindow(nint hWnd);
 
+    [DllImport("user32.dll", CharSet = CharSet.Auto)]
+    private static extern nint FindWindowEx(nint parentHandle, nint childAfter, string? className, string? windowTitle);
+
+    [DllImport("user32.dll")]
+    private static extern nint SendMessage(nint hWnd, int msg, nint wParam, nint lParam);
+
+    [DllImport("user32.dll")]
+    private static extern bool ShowWindow(nint hWnd, int nCmdShow);
+
     private void MainWindow_Closed(object? sender, EventArgs e)
     {
         elapsedTimer.Stop();
@@ -146,39 +157,39 @@ public partial class MainWindow : TianWeiToolsPro.Controls.FilletWindow
 
     private void BrowseSourceButton_Click(object sender, RoutedEventArgs e)
     {
-        using var dialog = new FolderBrowserDialog
+        var dialog = new OpenFolderDialog
         {
-            Description = "选择源目录",
-            ShowNewFolderButton = false,
+            Title = "选择源目录",
+            Multiselect = false,
         };
 
         if (Directory.Exists(SourceFolder))
         {
-            dialog.InitialDirectory = SourceFolder;
+            dialog.FolderName = SourceFolder;
         }
 
-        if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+        if (dialog.ShowDialog(this) == true)
         {
-            SourceFolder = dialog.SelectedPath;
+            SourceFolder = dialog.FolderName;
         }
     }
 
     private void BrowseTargetButton_Click(object sender, RoutedEventArgs e)
     {
-        using var dialog = new FolderBrowserDialog
+        var dialog = new OpenFolderDialog
         {
-            Description = "选择目标目录",
-            ShowNewFolderButton = true,
+            Title = "选择目标目录",
+            Multiselect = false,
         };
 
         if (Directory.Exists(TargetFolder))
         {
-            dialog.InitialDirectory = TargetFolder;
+            dialog.FolderName = TargetFolder;
         }
 
-        if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+        if (dialog.ShowDialog(this) == true)
         {
-            TargetFolder = dialog.SelectedPath;
+            TargetFolder = dialog.FolderName;
         }
     }
 
@@ -189,7 +200,7 @@ public partial class MainWindow : TianWeiToolsPro.Controls.FilletWindow
         var includeHiddenFiles = IncludeHiddenFiles;
         var directCopyExtensions = GetDirectCopyExtensions();
 
-        if (!TryGetWaitMilliseconds(out var waitMilliseconds))
+        if (WaitMilliseconds.InRange(5, 5000)==false)
         {
             MsgBoxService.ShowError("等待时间请输入 5 到 5000 之间的整数毫秒值。");
             return;
@@ -230,7 +241,7 @@ public partial class MainWindow : TianWeiToolsPro.Controls.FilletWindow
         AppendLog($"目标目录：{targetRoot}");
         AppendLog(includeHiddenFiles? "过滤规则：递归处理全部文件，排除 bin、obj、.git、.vs 文件夹，以及系统文件/目录" : "过滤规则：递归处理全部文件，排除 bin、obj、.git、.vs 文件夹，以及隐藏或系统文件/目录");
         AppendLog($"直接复制扩展名：{(directCopyExtensions.Count == 0 ? "无" : string.Join(", ", directCopyExtensions.OrderBy(x => x, StringComparer.OrdinalIgnoreCase)))}");
-        AppendLog($"等待时间：{waitMilliseconds} ms，失败重试次数：{RetryCount}");
+        AppendLog($"等待时间：{WaitMilliseconds} ms，失败重试次数：{RetryCount}");
         AppendLog($"待处理文件数：{filesToProcess.Count}");
 
         try
@@ -246,7 +257,7 @@ public partial class MainWindow : TianWeiToolsPro.Controls.FilletWindow
                 var targetFile = Path.Combine(targetRoot, relativePath);
                 UpdateStatus($"复制中... {index + 1}/{filesToProcess.Count}");
 
-                var result = await ProcessFileWithRetryAsync(sourceFile, targetFile, relativePath, directCopyExtensions, waitMilliseconds);
+                var result = await ProcessFileWithRetryAsync(sourceFile, targetFile, relativePath, directCopyExtensions, WaitMilliseconds);
 
                 if (result.IsSuccess)
                 {
@@ -307,6 +318,7 @@ public partial class MainWindow : TianWeiToolsPro.Controls.FilletWindow
         using var process = Process.Start(new ProcessStartInfo("notepad.exe", $"\"{sourcePath}\"")
         {
             UseShellExecute = true,
+            WindowStyle = ProcessWindowStyle.Minimized,
         }) ?? throw new InvalidOperationException("无法启动记事本。请确认系统中可以正常运行 notepad.exe。");
 
         try
@@ -314,18 +326,21 @@ public partial class MainWindow : TianWeiToolsPro.Controls.FilletWindow
             WaitForProcessReady(process, processReadyTimeout);
 
             var mainWindowHandle = WaitForMainWindow(process, processReadyTimeout, waitMilliseconds);
-            SetForegroundWindow(mainWindowHandle);
+            ShowWindow(mainWindowHandle, SW_SHOWMINNOACTIVE);
             Thread.Sleep(waitMilliseconds);
 
-            var mainWindow = AutomationElement.FromHandle(mainWindowHandle)  ?? throw new InvalidOperationException("无法获取记事本主窗口的自动化对象。");
+            var mainWindow = AutomationElement.FromHandle(mainWindowHandle)
+                ?? throw new InvalidOperationException("无法获取记事本主窗口的自动化对象。");
 
-            var editor = FindEditor(mainWindow);
-            editor?.SetFocus();
-            Thread.Sleep(Math.Max(20, waitMilliseconds / 2));
+            var editor = FindEditor(mainWindow)
+                ?? throw new InvalidOperationException("未找到记事本编辑控件。");
+            var editorHandle = GetEditorHandle(mainWindowHandle, editor);
+            if (editorHandle == nint.Zero)
+            {
+                throw new InvalidOperationException("无法获取记事本编辑控件句柄。");
+            }
 
-            SendKeys.SendWait("^a");
-            Thread.Sleep(Math.Max(10, waitMilliseconds / 4));
-            SendKeys.SendWait("^c");
+            SelectAllAndCopy(editorHandle);
 
             return WaitForClipboardText(processReadyTimeout, waitMilliseconds);
         }
@@ -339,6 +354,52 @@ public partial class MainWindow : TianWeiToolsPro.Controls.FilletWindow
     {
         return window.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Document))
             ?? window.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit));
+    }
+
+    private static nint GetEditorHandle(nint mainWindowHandle, AutomationElement editor)
+    {
+        var editorHandle = new nint(editor.Current.NativeWindowHandle);
+        if (editorHandle != nint.Zero)
+        {
+            return editorHandle;
+        }
+
+        editorHandle = FindDescendantWindowByClass(mainWindowHandle, "RichEditD2DPT");
+        if (editorHandle != nint.Zero)
+        {
+            return editorHandle;
+        }
+
+        return FindDescendantWindowByClass(mainWindowHandle, "Edit");
+    }
+
+    private static nint FindDescendantWindowByClass(nint parentHandle, string className)
+    {
+        var childHandle = FindWindowEx(parentHandle, nint.Zero, null, null);
+        while (childHandle != nint.Zero)
+        {
+            var matched = FindWindowEx(parentHandle, nint.Zero, className, null);
+            if (matched != nint.Zero)
+            {
+                return matched;
+            }
+
+            var nested = FindDescendantWindowByClass(childHandle, className);
+            if (nested != nint.Zero)
+            {
+                return nested;
+            }
+
+            childHandle = FindWindowEx(parentHandle, childHandle, null, null);
+        }
+
+        return nint.Zero;
+    }
+
+    private static void SelectAllAndCopy(nint editorHandle)
+    {
+        SendMessage(editorHandle, EM_SETSEL, nint.Zero, new nint(-1));
+        SendMessage(editorHandle, WM_COPY, nint.Zero, nint.Zero);
     }
 
     private static void SaveTextToFile(string targetPath, string text)
@@ -415,11 +476,11 @@ public partial class MainWindow : TianWeiToolsPro.Controls.FilletWindow
     private HashSet<string> GetDirectCopyExtensions()
     {
         return DirectCopyExtensions
-        .Split([',', ';', ' ', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries)
-        .Select(value => value.Trim())
-        .Where(value => !string.IsNullOrWhiteSpace(value))
-        .Select(value => value.StartsWith('.') ? value : $".{value}")
-        .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            .Split([',', ';', ' ', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries)
+            .Select(value => value.Trim())
+            .Where(value => !string.IsNullOrWhiteSpace(value))
+            .Select(value => value.StartsWith('.') ? value : $".{value}")
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
     }
 
     private static bool ShouldDirectCopy(string sourcePath, HashSet<string> directCopyExtensions)
@@ -458,7 +519,6 @@ public partial class MainWindow : TianWeiToolsPro.Controls.FilletWindow
                 {
                     continue;
                 }
-
                 yield return filePath;
             }
         }
@@ -498,30 +558,20 @@ public partial class MainWindow : TianWeiToolsPro.Controls.FilletWindow
         }
     }
 
-    private bool TryGetWaitMilliseconds(out int waitMilliseconds)
-    {
-        if (int.TryParse(WaitMillisecondsTextBox.Text.Trim(), out waitMilliseconds) && waitMilliseconds.InRange(5, 5000))
-        {
-            return true;
-        }
-
-        waitMilliseconds = 0;
-        return false;
-    }
 
     private void ResetProgress(int totalFiles)
     {
         completedFileCount = 0;
-        ExecutionProgressBar.Maximum = totalFiles > 0 ? totalFiles : 1;
-        ExecutionProgressBar.Value = 0;
-        ProgressTextBlock.Text = $"0/{totalFiles}";
+        ProgressMaximum = totalFiles > 0 ? totalFiles : 1;
+        ProgressValue = 0;
+        ProgressText = $"0/{totalFiles}";
     }
 
     private void ReportFileCompletion(string relativePath, bool isSuccess, string? errorMessage, int totalFiles)
     {
         completedFileCount++;
-        ExecutionProgressBar.Value = Math.Min(completedFileCount, totalFiles);
-        ProgressTextBlock.Text = $"{completedFileCount}/{totalFiles}";
+        ProgressValue = Math.Min(completedFileCount, totalFiles);
+        ProgressText = $"{completedFileCount}/{totalFiles}";
 
         if (isSuccess)
         {
@@ -555,7 +605,7 @@ public partial class MainWindow : TianWeiToolsPro.Controls.FilletWindow
     private void UpdateElapsedTime()
     {
         var elapsed = executionStopwatch.Elapsed;
-        ElapsedTimeTextBlock.Text = $"耗时：{elapsed:hh\\:mm\\:ss}";
+        ElapsedTimeText = $"耗时：{elapsed:hh\\:mm\\:ss}";
     }
 
     private static void WaitForProcessReady(Process process, TimeSpan timeout)
