@@ -31,7 +31,7 @@ public partial class MainWindow : TianWeiToolsPro.Controls.FilletWindow
 
     public string TargetFolder { get; set; } = string.Empty;
 
-    public bool IncludeHiddenFiles { get; set; }
+    public bool IncludeHiddenFiles { get; set; } = true;
 
     public string DirectCopyExtensions { get; set; } = ".dll;.pdf;.xlsx;.xls;.word";
 

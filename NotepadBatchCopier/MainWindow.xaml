@@ -105,7 +105,7 @@
                          Width="80"
                          Margin="0,0,16,0"
                          VerticalAlignment="Center"
-                         Text="{Binding WaitMillisecondsText, UpdateSourceTrigger=PropertyChanged}" />
+                         Text="{Binding WaitMilliseconds, UpdateSourceTrigger=PropertyChanged}" />
                 <Button x:Name="RunAutomationButton"
                         Width="180"
                         Height="34"
