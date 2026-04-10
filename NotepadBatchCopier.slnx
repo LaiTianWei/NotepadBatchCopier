@@ -1,6 +1,11 @@
 <Solution>
+  <Configurations>
+    <Platform Name="x64" />
+  </Configurations>
   <Folder Name="/解决方案项/">
     <File Path=".editorconfig" />
   </Folder>
-  <Project Path="NotepadBatchCopier/NotepadBatchCopier.csproj" />
+  <Project Path="NotepadBatchCopier/NotepadBatchCopier.csproj">
+    <Platform Project="x64" />
+  </Project>
 </Solution>

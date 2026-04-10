@@ -8,6 +8,7 @@
 		<UseWPF>true</UseWPF>
 		<RootNamespace>NotepadBatchCopier</RootNamespace>
 		<AssemblyName>NotepadBatchCopier</AssemblyName>
+		<Platforms>x64</Platforms>
 	</PropertyGroup>
 
 	<ItemGroup>
