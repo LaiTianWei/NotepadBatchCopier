@@ -1,0 +1,182 @@
+﻿<twc:FilletWindow x:Class="NotepadBatchCopier.Views.MainWindow"
+                  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                  xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+                  xmlns:local="clr-namespace:NotepadBatchCopier.Views"
+                  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                  xmlns:twc="clr-namespace:TianWeiToolsPro.Controls;assembly=TianWeiToolsPro.Controls"
+                  Title="记事本 UI 自动化示例"
+                  Width="1280"
+                  Height="800"
+                  MinWidth="760"
+                  MinHeight="520"
+                  d:DataContext="{d:DesignInstance Type=local:MainWindow,
+                                                   IsDesignTimeCreatable=True}"
+                  Background="{DynamicResource MahApps.Brushes.ThemeBackground}"
+                  BorderBrush="{DynamicResource Gray50}"
+                  BorderThickness="1"
+                  mc:Ignorable="d">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0"
+                   Grid.Column="0"
+                   Grid.ColumnSpan="3"
+                   Margin="0,0,0,16"
+                   Text="选择源目录和目标目录后，程序会递归扫描源目录中的全部文件，自动跳过任意层级下的 bin、obj、.git、.vs 文件夹，以及隐藏或系统文件/目录。命中“直接复制扩展名”的文件会直接复制，其余文件仍通过记事本打开并复制内容后再保存到目标目录。"
+                   TextWrapping="Wrap"
+                   Visibility="Collapsed" />
+
+        <DockPanel Grid.Row="1" Margin="5">
+
+            <TextBlock Padding="10,5" Text="源目录：" />
+            <Button Width="80"
+                    Margin="10,5"
+                    Click="BrowseSourceButton_Click"
+                    Content="浏览..."
+                    DockPanel.Dock="Right" />
+            <TextBox x:Name="SourceFolderTextBox"
+                     Margin="10,5"
+                     Text="{Binding SourceFolder, UpdateSourceTrigger=PropertyChanged}" />
+
+        </DockPanel>
+
+        <DockPanel Grid.Row="2" Margin="5">
+
+            <TextBlock Padding="10,5" Text="目标目录：" />
+            <Button Width="80"
+                    Margin="10,5"
+                    Click="BrowseTargetButton_Click"
+                    Content="浏览..."
+                    DockPanel.Dock="Right" />
+            <TextBox x:Name="TargetFolderTextBox" Text="{Binding TargetFolder, UpdateSourceTrigger=PropertyChanged}" />
+
+
+        </DockPanel>
+
+        <Grid Grid.Row="3" Margin="10,5">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <WrapPanel>
+                <CheckBox x:Name="IncludeHiddenFilesCheckBox"
+                          Margin="0,0,16,0"
+                          VerticalAlignment="Center"
+                          Content="包含隐藏文件"
+                          IsChecked="{Binding IncludeHiddenFiles}" />
+                <TextBlock Margin="10,0,8,0"
+                           VerticalAlignment="Center"
+                           Text="直接复制扩展名：" />
+                <TextBox x:Name="DirectCopyExtensionsTextBox"
+                         Width="300"
+                         Margin="0,0,16,0"
+                         VerticalAlignment="Center"
+                         Text="{Binding DirectCopyExtensions, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Margin="10,0"
+                           VerticalAlignment="Center"
+                           Text="等待(ms)：" />
+                <TextBox x:Name="WaitMillisecondsTextBox"
+                         Width="80"
+                         Margin="0,0,16,0"
+                         VerticalAlignment="Center"
+                         Text="{Binding WaitMilliseconds, UpdateSourceTrigger=PropertyChanged}" />
+                <twc:FilletButton x:Name="RunAutomationButton"
+                                  Height="36"
+                                  Margin="10,5"
+                                  Click="RunAutomationButton_Click"
+                                  Content="执行UI自动化"
+                                  IsEnabled="{Binding IsRunEnabled}" />
+                <TextBlock x:Name="StatusTextBlock"
+                           Margin="16,0,0,0"
+                           VerticalAlignment="Center"
+                           FontWeight="SemiBold"
+                           Text="{Binding StatusText}" />
+            </WrapPanel>
+
+            <Grid Grid.Row="1" Margin="0,12,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Grid.Column="0"
+                           Margin="0,0,8,0"
+                           VerticalAlignment="Center"
+                           Text="整目录直接复制：" />
+                <TextBox x:Name="DirectCopyFoldersTextBox"
+                         Grid.Column="1"
+                         Margin="0,0,12,0"
+                         VerticalAlignment="Center"
+                         Text="{Binding DirectCopyFolderNames, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Grid.Column="2"
+                           VerticalAlignment="Center"
+                           Text="子文件夹名用 | 分隔" />
+            </Grid>
+
+            <Grid Grid.Row="2" Margin="0,12,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Grid.Column="0"
+                           Margin="0,0,8,0"
+                           VerticalAlignment="Center"
+                           Text="忽略子文件夹名称：" />
+                <TextBox x:Name="IgnoredFoldersTextBox"
+                         Grid.Column="1"
+                         Margin="0,0,12,0"
+                         VerticalAlignment="Center"
+                         Text="{Binding IgnoredFolderNames, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Grid.Column="2"
+                           VerticalAlignment="Center"
+                           Text="子文件夹名用 | 分隔" />
+            </Grid>
+
+            <Grid Grid.Row="3" Margin="0,12,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <ProgressBar x:Name="ExecutionProgressBar"
+                             Grid.Column="0"
+                             Height="36"
+                             Margin="0,0,12,0"
+                             Maximum="{Binding ProgressMaximum}"
+                             Minimum="0"
+                             Value="{Binding ProgressValue}" />
+                <TextBox Grid.Column="1"
+                         Width="80"
+                         Margin="0,0,12,0"
+                         VerticalAlignment="Center"
+                         HorizontalContentAlignment="Center"
+                         IsReadOnly="True"
+                         Text="{Binding ProgressText, Mode=OneWay}" />
+                <TextBox Grid.Column="2"
+                         Width="80"
+                         VerticalAlignment="Center"
+                         HorizontalContentAlignment="Center"
+                         IsReadOnly="True"
+                         Text="{Binding ElapsedTimeText, Mode=OneWay}" />
+            </Grid>
+        </Grid>
+
+        <local:LogModuleView Grid.Row="4" Margin="10" />
+
+
+    </Grid>
+</twc:FilletWindow>
