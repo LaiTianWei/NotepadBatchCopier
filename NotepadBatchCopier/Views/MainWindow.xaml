@@ -171,7 +171,7 @@
                          IsReadOnly="True"
                          Text="{Binding ProgressText, Mode=OneWay}" />
                 <TextBox Grid.Column="2"
-                         Width="120"
+                         Width="150"
                          VerticalAlignment="Center"
                          HorizontalContentAlignment="Center"
                          IsReadOnly="True"

@@ -1,4 +1,4 @@
-# Copilot Instructions
+﻿# Copilot Instructions
 
 ## 项目指南
 - For this repo, when documenting classes, add comments for fields and methods, and make method comments as detailed as practical.
